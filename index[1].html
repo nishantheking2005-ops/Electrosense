@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ElectroSense – Smart Electricity Dashboard</title>
+  <meta name="description" content="Smart electricity consumption and billing prediction dashboard. Monitor daily usage, appliance breakdown, and future energy predictions." />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- Overlay for mobile -->
+<div class="overlay" id="overlay"></div>
+
+<!-- ════════════════ SIDEBAR ════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">⚡</div>
+    <h2>ElectroSense</h2>
+    <span>Smart Energy Monitor</span>
+  </div>
+
+  <nav>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Dashboard</span>
+    </div>
+    <div class="nav-item" data-page="appliances">
+      <span class="nav-icon">🔌</span>
+      <span class="nav-label">Appliance Analysis</span>
+    </div>
+    <div class="nav-item" data-page="prediction">
+      <span class="nav-icon">🔮</span>
+      <span class="nav-label">Prediction & Insights</span>
+    </div>
+    <div class="nav-item" data-page="heatmap">
+      <span class="nav-icon">🗓️</span>
+      <span class="nav-label">Hourly Heatmap</span>
+    </div>
+    <div class="nav-item" data-page="carbon">
+      <span class="nav-icon">🌿</span>
+      <span class="nav-label">Carbon Footprint</span>
+    </div>
+    <div class="nav-item" data-page="goals">
+      <span class="nav-icon">🎯</span>
+      <span class="nav-label">Goals & Alerts</span>
+    </div>
+    <div class="nav-item" data-page="calculator">
+      <span class="nav-icon">🧮</span>
+      <span class="nav-label">Cost Calculator</span>
+    </div>
+    <div class="nav-item" data-page="report">
+      <span class="nav-icon">📄</span>
+      <span class="nav-label">Export Report</span>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">
+      <span class="live-dot"></span>Live simulation
+    </div>
+    <div id="liveTime" style="font-size:14px;font-weight:600;"></div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Rate: ₹6 / kWh</div>
+  </div>
+</aside>
+
+<!-- ════════════════ MAIN ════════════════ -->
+<main class="main">
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="btn-icon hamburger" id="hamburger" aria-label="Menu">☰</button>
+      <h1 id="topTitle">Dashboard</h1>
+    </div>
+    <div class="topbar-right">
+      <div style="font-size:12px;color:var(--text-muted);text-align:right;line-height:1.4;display:none;" id="dateinfo"></div>
+      <button class="btn-icon" id="themeToggle" aria-label="Toggle theme" title="Toggle dark/light mode">☀️</button>
+    </div>
+  </header>
+
+  <!-- ══════════ PAGE: DASHBOARD ══════════ -->
+  <section class="page-content active" id="page-dashboard">
+
+    <!-- Summary Cards -->
+    <div class="section-label">Overview — Current Period</div>
+    <div class="cards-grid">
+      <div class="card card-blue">
+        <span class="card-icon">⚡</span>
+        <div class="card-label">Today's Usage</div>
+        <div class="card-value" id="today-units">—</div>
+        <div class="card-sub" id="today-bill">—</div>
+        <div id="usageIndicator"></div>
+      </div>
+      <div class="card card-cyan">
+        <span class="card-icon">📅</span>
+        <div class="card-label">This Week</div>
+        <div class="card-value" id="week-units">—</div>
+        <div class="card-sub" id="week-bill">Estimated bill</div>
+      </div>
+      <div class="card card-amber">
+        <span class="card-icon">🗓️</span>
+        <div class="card-label">This Month</div>
+        <div class="card-value" id="month-units">—</div>
+        <div class="card-sub" id="month-bill">Estimated bill</div>
+      </div>
+      <div class="card card-green">
+        <span class="card-icon">🔮</span>
+        <div class="card-label">Next 7 Days (Est.)</div>
+        <div class="card-value" id="pred-week-units-card">—</div>
+        <div class="card-sub">Moving avg. prediction</div>
+      </div>
+    </div>
+
+    <!-- Daily Usage Chart -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Daily Electricity Consumption</div>
+          <div class="chart-subtitle">Historical usage + 7-day prediction overlay</div>
+        </div>
+        <div class="filters">
+          <button class="filter-btn active" id="filter7">Last 7 days</button>
+          <button class="filter-btn" id="filter30">Last 30 days</button>
+        </div>
+      </div>
+      <div class="chart-wrapper-lg">
+        <canvas id="dailyChart"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-line" style="background:#6366f1;width:20px;height:3px;border-radius:99px;"></div>
+          Actual usage
+        </div>
+        <div class="legend-item">
+          <div style="width:20px;height:0;border-top:3px dashed #22d3ee;"></div>
+          Predicted (next 7 days)
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Appliance Snapshot -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Appliance Usage Snapshot</div>
+          <div class="chart-subtitle">30-day breakdown by appliance</div>
+        </div>
+      </div>
+      <div id="applianceStatsHome"></div>
+    </div>
+
+  </section>
+
+  <!-- ══════════ PAGE: APPLIANCE ANALYSIS ══════════ -->
+  <section class="page-content" id="page-appliances">
+
+    <div class="section-label">Appliance Analysis — 30 Day Period</div>
+
+    <!-- Per-appliance cards -->
+    <div id="applianceGrid" class="appliance-grid"></div>
+
+    <!-- Charts -->
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Consumption by Appliance</div>
+            <div class="chart-subtitle">kWh over 30 days</div>
+          </div>
+        </div>
+        <div class="chart-wrapper-sm">
+          <canvas id="applianceBarChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Share of Total Usage</div>
+            <div class="chart-subtitle">Percentage breakdown</div>
+          </div>
+        </div>
+        <div class="chart-wrapper-sm">
+          <canvas id="appliancePieChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detailed bar list -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Detailed Appliance Breakdown</div>
+          <div class="chart-subtitle">Percentage share of total 30-day consumption</div>
+        </div>
+      </div>
+      <div id="applianceStats"></div>
+    </div>
+
+  </section>
+
+  <!-- ══════════ PAGE: PREDICTION & INSIGHTS ══════════ -->
+  <section class="page-content" id="page-prediction">
+
+    <div class="section-label">Prediction & Insights</div>
+
+    <!-- Prediction banner -->
+    <div class="prediction-banner">
+      <div class="pred-stat">
+        <div class="pred-label">📈 Next 7 Days (Predicted)</div>
+        <div class="pred-value" id="pred-week-units">—</div>
+        <div class="pred-sub">Moving average of last 7 days</div>
+      </div>
+      <div class="pred-stat">
+        <div class="pred-label">📊 Daily Average (Predicted)</div>
+        <div class="pred-value" id="pred-day-avg">—</div>
+        <div class="pred-sub">Avg per day for next week</div>
+      </div>
+      <div class="pred-stat">
+        <div class="pred-label">💰 Estimated Monthly Bill</div>
+        <div class="pred-value" id="pred-month-bill">—</div>
+        <div class="pred-sub">Based on current usage pace</div>
+      </div>
+      <div class="pred-stat">
+        <div class="pred-label">⚡ Billing Rate</div>
+        <div class="pred-value" id="pred-rate">—</div>
+        <div class="pred-sub">Fixed tariff rate applied</div>
+      </div>
+    </div>
+
+    <!-- Prediction chart -->
+    <div class="chart-card" style="margin-bottom:24px;">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Consumption Forecast</div>
+          <div class="chart-subtitle">Last 14 days + next 7-day moving-average prediction</div>
+        </div>
+      </div>
+      <div class="chart-wrapper-lg">
+        <canvas id="predChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="section-label">💡 Energy-Saving Recommendations</div>
+    <div id="recoList" class="reco-list"></div>
+
+    <!-- Model info footer -->
+    <div style="margin-top:20px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);font-size:12px;color:var(--text-muted);line-height:1.7;">
+      <strong style="color:var(--text);">ℹ️ Prediction Model Info</strong><br />
+      This dashboard uses a <em>7-day moving average</em> to forecast next-week consumption.
+      The monthly bill is estimated at <strong style="color:var(--accent2);">₹6 per kWh</strong>.
+      Data is simulated in-memory; replace the <code>generateRawData()</code> function in <code>data.js</code>
+      with real sensor readings to connect to live IoT data.
+    </div>
+
+  </section>
+
+
+  <!-- ══════════ PAGE: HOURLY HEATMAP ══════════ -->
+  <section class="page-content" id="page-heatmap">
+    <div class="section-label">Hourly Usage Heatmap — Last 14 Days</div>
+    <div class="chart-card" style="margin-bottom:24px;">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Hour-by-Hour Consumption Pattern</div>
+          <div class="chart-subtitle">Each cell = estimated kWh for that hour on that day. Darker = higher usage.</div>
+        </div>
+        <div class="filters">
+          <button class="filter-btn active" id="heatmap-all">All Appliances</button>
+          <select id="heatmap-appliance-select" class="filter-select">
+            <option value="all">All Appliances</option>
+            <option value="AC">AC</option>
+            <option value="Refrigerator">Refrigerator</option>
+            <option value="Washing Machine">Washing Machine</option>
+            <option value="Fan">Fan</option>
+            <option value="Lights">Lights</option>
+          </select>
+        </div>
+      </div>
+      <div id="heatmapGrid" class="heatmap-container"></div>
+      <div class="heatmap-legend">
+        <span style="font-size:11px;color:var(--text-muted);">Low</span>
+        <div class="heatmap-legend-bar"></div>
+        <span style="font-size:11px;color:var(--text-muted);">High</span>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-header"><div>
+          <div class="chart-title">Peak Hours Distribution</div>
+          <div class="chart-subtitle">Average kWh per hour of day (all 14 days)</div>
+        </div></div>
+        <div class="chart-wrapper-sm"><canvas id="peakHoursChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div>
+          <div class="chart-title">Weekday vs Weekend Usage</div>
+          <div class="chart-subtitle">Average daily kWh comparison</div>
+        </div></div>
+        <div class="chart-wrapper-sm"><canvas id="weekdayWeekendChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ PAGE: CARBON FOOTPRINT ══════════ -->
+  <section class="page-content" id="page-carbon">
+    <div class="section-label">Carbon Footprint Tracker</div>
+    <div class="prediction-banner" style="background:linear-gradient(135deg,rgba(52,211,153,.12),rgba(34,211,238,.08));border-color:rgba(52,211,153,.3);">
+      <div class="pred-stat">
+        <div class="pred-label">🌿 Monthly CO₂ (Est.)</div>
+        <div class="pred-value" id="co2-monthly" style="color:var(--success);">—</div>
+        <div class="pred-sub">kg CO₂ this month</div>
+      </div>
+      <div class="pred-stat">
+        <div class="pred-label">🌳 Trees to Offset</div>
+        <div class="pred-value" id="co2-trees" style="color:var(--success);">—</div>
+        <div class="pred-sub">Trees needed annually</div>
+      </div>
+      <div class="pred-stat">
+        <div class="pred-label">🏭 Daily Emissions</div>
+        <div class="pred-value" id="co2-daily" style="color:var(--warning);">—</div>
+        <div class="pred-sub">kg CO₂ today</div>
+      </div>
+      <div class="pred-stat">
+        <div class="pred-label">⚡ Grid Factor</div>
+        <div class="pred-value" style="font-size:20px;color:var(--accent2);">0.82 kg<br><small style="font-size:12px;">per kWh</small></div>
+        <div class="pred-sub">India avg. emission factor</div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-header"><div>
+          <div class="chart-title">Daily CO₂ Emissions (Last 30 Days)</div>
+          <div class="chart-subtitle">kg CO₂ emitted per day</div>
+        </div></div>
+        <div class="chart-wrapper-sm"><canvas id="carbonLineChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><div>
+          <div class="chart-title">CO₂ by Appliance</div>
+          <div class="chart-subtitle">30-day carbon contribution per device</div>
+        </div></div>
+        <div class="chart-wrapper-sm"><canvas id="carbonPieChart"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">Carbon Reduction Tips</div>
+        <div class="chart-subtitle">Simple actions to lower your carbon footprint</div>
+      </div></div>
+      <div id="carbonTips" class="reco-list"></div>
+    </div>
+  </section>
+
+  <!-- ══════════ PAGE: GOALS & ALERTS ══════════ -->
+  <section class="page-content" id="page-goals">
+    <div class="section-label">Energy Goals & Alerts</div>
+    <div class="two-col" style="margin-bottom:24px;">
+      <div class="chart-card">
+        <div class="chart-title" style="margin-bottom:18px;">🎯 Set Monthly Usage Goal</div>
+        <div class="goal-input-group">
+          <label class="goal-label">Monthly kWh Target</label>
+          <input type="number" id="goalKwh" class="goal-input" placeholder="e.g. 300" min="1" max="9999"/>
+          <button class="goal-btn" id="setGoalBtn">Set Goal</button>
+        </div>
+        <div id="goalResult" style="margin-top:18px;"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" style="margin-bottom:18px;">💰 Set Budget Alert</div>
+        <div class="goal-input-group">
+          <label class="goal-label">Monthly Bill Budget (₹)</label>
+          <input type="number" id="goalBudget" class="goal-input" placeholder="e.g. 2000" min="1"/>
+          <button class="goal-btn" id="setBudgetBtn">Set Alert</button>
+        </div>
+        <div id="budgetResult" style="margin-top:18px;"></div>
+      </div>
+    </div>
+    <div class="chart-card" style="margin-bottom:24px;">
+      <div class="chart-header"><div>
+        <div class="chart-title">Goal Progress — This Month</div>
+        <div class="chart-subtitle">Track your consumption against set targets</div>
+      </div></div>
+      <div id="goalProgressSection">
+        <div style="text-align:center;padding:40px;color:var(--text-muted);font-size:14px;">Set a goal above to see your progress here.</div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">📊 Daily Usage vs Recommended Limit</div>
+        <div class="chart-subtitle">Recommended daily limit based on your goal. Red bars = exceeded.</div>
+      </div></div>
+      <div class="chart-wrapper-lg"><canvas id="goalsBarChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ══════════ PAGE: COST CALCULATOR ══════════ -->
+  <section class="page-content" id="page-calculator">
+    <div class="section-label">Appliance Cost Calculator</div>
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-title" style="margin-bottom:20px;">⚡ Custom Appliance Calculator</div>
+        <div class="calc-form">
+          <div class="calc-field">
+            <label class="goal-label">Appliance Name</label>
+            <input type="text" id="calcName" class="goal-input" placeholder="e.g. Water Heater"/>
+          </div>
+          <div class="calc-field">
+            <label class="goal-label">Wattage (W)</label>
+            <input type="number" id="calcWatts" class="goal-input" placeholder="e.g. 2000" min="1"/>
+          </div>
+          <div class="calc-field">
+            <label class="goal-label">Hours Used Per Day</label>
+            <input type="number" id="calcHours" class="goal-input" placeholder="e.g. 1.5" min="0.1" max="24" step="0.1"/>
+          </div>
+          <div class="calc-field">
+            <label class="goal-label">Days Per Month</label>
+            <input type="number" id="calcDays" class="goal-input" placeholder="e.g. 30" min="1" max="31"/>
+          </div>
+          <div class="calc-field">
+            <label class="goal-label">Rate (₹ per kWh)</label>
+            <input type="number" id="calcRate" class="goal-input" value="6" min="0.1" step="0.1"/>
+          </div>
+          <button class="goal-btn" id="calcBtn" style="width:100%;margin-top:8px;">Calculate Cost</button>
+        </div>
+        <div id="calcResult" style="margin-top:20px;"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" style="margin-bottom:16px;">📋 Existing Appliance Costs</div>
+        <div class="chart-subtitle" style="margin-bottom:16px;">Based on simulated 30-day data</div>
+        <div id="calcAppliances"></div>
+        <div class="chart-wrapper-sm" style="margin-top:20px;"><canvas id="calcBarChart"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">💡 Cost Comparison — Per Hour, Day, Month, Year</div>
+        <div class="chart-subtitle">All your current appliances at ₹6/kWh</div>
+      </div></div>
+      <div id="calcTable"></div>
+    </div>
+  </section>
+
+  <!-- ══════════ PAGE: EXPORT REPORT ══════════ -->
+  <section class="page-content" id="page-report">
+    <div class="section-label">Export Report</div>
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-title" style="margin-bottom:16px;">📄 Report Preview</div>
+        <div id="reportPreview" class="report-preview"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title" style="margin-bottom:20px;">⬇️ Download Options</div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <button class="export-btn" id="exportCSV">
+            <span style="font-size:20px;">📊</span>
+            <div>
+              <div style="font-weight:700;font-size:14px;">Export as CSV</div>
+              <div style="font-size:12px;color:var(--text-muted);">Daily consumption data, 30 days</div>
+            </div>
+          </button>
+          <button class="export-btn" id="exportJSON">
+            <span style="font-size:20px;">🗂️</span>
+            <div>
+              <div style="font-weight:700;font-size:14px;">Export as JSON</div>
+              <div style="font-size:12px;color:var(--text-muted);">Full dataset including appliances</div>
+            </div>
+          </button>
+          <button class="export-btn" id="exportTXT">
+            <span style="font-size:20px;">📝</span>
+            <div>
+              <div style="font-weight:700;font-size:14px;">Export Summary Report (TXT)</div>
+              <div style="font-size:12px;color:var(--text-muted);">Human-readable full report</div>
+            </div>
+          </button>
+          <button class="export-btn" id="printReport">
+            <span style="font-size:20px;">🖨️</span>
+            <div>
+              <div style="font-weight:700;font-size:14px;">Print / Save as PDF</div>
+              <div style="font-size:12px;color:var(--text-muted);">Opens browser print dialog</div>
+            </div>
+          </button>
+        </div>
+        <div id="exportMsg" style="margin-top:16px;"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Scripts -->
+<script src="data.js"></script>
+<script src="app.js"></script>
+
+<!-- Inline bootstrap for card that needs data from app.js after DOM ready -->
+<script>
+  // Feed prediction card on dashboard page (data available after app.js runs)
+  window.addEventListener('DOMContentLoaded', () => {
+    // Predicted units card on dashboard
+    const nextWeekUnits = PREDICTION.reduce((s, d) => s + d.units, 0);
+    document.getElementById('pred-week-units-card').textContent =
+      parseFloat(nextWeekUnits.toFixed(2)) + ' kWh';
+
+    // Reuse appliance stats in dashboard quick snapshot
+    const statsHome = document.getElementById('applianceStatsHome');
+    statsHome.innerHTML = APPLIANCE_DATA.map(a => `
+      <div class="stat-row">
+        <div class="stat-name">
+          <span class="color-dot" style="background:${a.color}"></span>
+          ${({AC:'❄️',Refrigerator:'🧊','Washing Machine':'🫧',Fan:'💨',Lights:'💡'}[a.name])||'🔌'} ${a.name}
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar" style="width:${a.pct}%;background:${a.color}"></div>
+        </div>
+        <div style="display:flex;gap:16px;align-items:center;">
+          <span style="font-size:13px;font-weight:600;color:var(--text);">${a.units} kWh</span>
+          <span class="stat-pct">${a.pct}%</span>
+        </div>
+      </div>
+    `).join('');
+
+    // Set date info
+    document.getElementById('dateinfo').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    document.getElementById('dateinfo').style.display = 'block';
+  });
+</script>
+
+</body>
+</html>

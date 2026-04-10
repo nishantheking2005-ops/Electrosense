@@ -308,3 +308,134 @@ body {
   0%, 100% { opacity: 1; transform: scale(1); }
   50%       { opacity: .4; transform: scale(1.4); }
 }
+
+/* ══════════════════════════════════════════════
+   NEW FEATURES — Additional Styles
+   ══════════════════════════════════════════════ */
+
+/* ── Filter select ── */
+.filter-select {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 6px 12px;
+  border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 500;
+  outline: none; font-family: inherit;
+  transition: all var(--transition);
+}
+.filter-select:hover { border-color: var(--accent); }
+
+/* ── Heatmap ── */
+.heatmap-container {
+  overflow-x: auto; margin: 0 -4px;
+  padding-bottom: 8px;
+}
+.heatmap-grid {
+  display: grid;
+  gap: 3px;
+  min-width: max-content;
+}
+.heatmap-row { display: flex; align-items: center; gap: 3px; }
+.heatmap-row-label {
+  font-size: 10px; color: var(--text-muted);
+  width: 56px; text-align: right; padding-right: 6px; flex-shrink: 0;
+}
+.heatmap-col-labels {
+  display: flex; gap: 3px; margin-left: 62px; margin-bottom: 4px; flex-wrap: nowrap;
+}
+.heatmap-col-label {
+  font-size: 9px; color: var(--text-muted);
+  width: 22px; text-align: center; flex-shrink: 0;
+}
+.heatmap-cell {
+  width: 22px; height: 22px; border-radius: 4px;
+  cursor: default; transition: transform .15s, opacity .15s;
+  position: relative; flex-shrink: 0;
+}
+.heatmap-cell:hover { transform: scale(1.35); z-index: 10; }
+.heatmap-legend {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 14px; font-size: 11px;
+}
+.heatmap-legend-bar {
+  flex: 1; max-width: 200px; height: 8px; border-radius: 99px;
+  background: linear-gradient(to right, rgba(99,102,241,.1), #6366f1);
+}
+
+/* ── Goals & Alerts ── */
+.goal-input-group { display: flex; flex-direction: column; gap: 10px; }
+.goal-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+.goal-input {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 14px;
+  border-radius: 10px; font-size: 14px; font-family: inherit;
+  outline: none; transition: border-color var(--transition);
+}
+.goal-input:focus { border-color: var(--accent); }
+.goal-btn {
+  background: var(--accent); border: none;
+  color: #fff; padding: 10px 20px;
+  border-radius: 10px; font-size: 14px; font-weight: 600; font-family: inherit;
+  cursor: pointer; transition: opacity var(--transition);
+}
+.goal-btn:hover { opacity: .85; }
+.goal-progress-wrap {
+  margin-top: 12px;
+}
+.goal-progress-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+.goal-progress-bar-wrap { height: 16px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+.goal-progress-bar { height: 100%; border-radius: 99px; transition: width 1.2s ease; }
+.goal-status-ok   { background: var(--success); }
+.goal-status-warn { background: var(--warning); }
+.goal-status-over { background: var(--danger); }
+
+/* ── Cost Calculator ── */
+.calc-form { display: flex; flex-direction: column; gap: 12px; }
+.calc-field { display: flex; flex-direction: column; gap: 6px; }
+.calc-result-box {
+  background: linear-gradient(135deg, rgba(99,102,241,.15), rgba(34,211,238,.1));
+  border: 1px solid rgba(99,102,241,.3);
+  border-radius: var(--radius); padding: 16px 20px;
+}
+.calc-result-box .calc-r-title { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+.calc-result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.calc-result-item .c-label { font-size: 11px; color: var(--text-muted); }
+.calc-result-item .c-value { font-size: 20px; font-weight: 800; color: var(--accent2); }
+.calc-appliance-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+}
+.calc-appliance-row:last-child { border-bottom: none; }
+.cost-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+.cost-table th {
+  text-align: left; padding: 10px 12px; font-size: 11px;
+  color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px;
+  border-bottom: 1px solid var(--border);
+}
+.cost-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.cost-table tr:last-child td { border-bottom: none; }
+.cost-table tr:hover td { background: rgba(99,102,241,.05); }
+
+/* ── Export Report ── */
+.report-preview {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px;
+  font-size: 13px; line-height: 1.8; max-height: 480px; overflow-y: auto;
+  font-family: 'Courier New', monospace; color: var(--text);
+}
+.report-preview h3 { color: var(--accent2); margin-bottom: 6px; font-family: inherit; }
+.report-preview hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+.export-btn {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); padding: 14px 18px;
+  border-radius: var(--radius); cursor: pointer; font-family: inherit;
+  transition: all var(--transition); text-align: left; width: 100%;
+}
+.export-btn:hover { border-color: var(--accent); background: rgba(99,102,241,.08); transform: translateX(4px); }
+.export-success {
+  background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.3);
+  color: var(--success); padding: 10px 14px; border-radius: 10px; font-size: 13px;
+}
+
+/* ── Carbon tips styled same as reco ── */
